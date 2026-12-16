@@ -251,6 +251,31 @@ tbody td.c{text-align:center}
   #prov-rec,#prov-pag,#prov-saldo{font-size:19px!important}
 }
 
+
+/* SIMULAÇÃO DE VENDAS */
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.sim-card{padding:14px 18px}
+.sim-h{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;margin-bottom:10px}
+.sim-hint{font-family:'DM Sans',sans-serif;font-size:11px;font-weight:400;color:var(--text3);margin-left:6px}
+.sim-card label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text3);min-width:0}
+.sim-in{border:1px solid var(--border);background:var(--bg);padding:7px 10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;width:100%;min-width:0}
+.sim-in:focus{border-color:var(--brand)}
+.sim-card label.sim-cb{flex-direction:row;align-items:center}
+.sim-in.r{text-align:right}
+.sim-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.sim-row3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;align-items:end;margin-top:6px}
+.sim-val{display:flex;gap:0;align-self:end}
+.sim-val .sim-mode{width:62px;flex:0 0 62px;border-right:none}
+.sim-kv{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--border)}
+.sim-kv-strong{font-weight:700;font-size:14px}
+.sim-part{border-left:3px solid var(--brand);padding:6px 0 10px 12px;margin-bottom:10px}
+.sim-pt{font-weight:700;font-size:13px}
+.sim-res{font-size:12px;color:var(--text2);padding-bottom:8px;align-self:end}
+.sim-check{font-size:13px;padding:8px 10px;background:#f5f5f5;margin-top:4px}
+.sim-check.ok{background:#D5F5E3;color:#1B6B35}.sim-check.warn{background:#FEF5E7;color:#9A6B00}.sim-check.err{background:#FADBD8;color:#C0392B}
+.sim-msg{font-family:'DM Sans',sans-serif;font-size:13px;line-height:1.5;resize:vertical;background:#fff}
+@media(max-width:900px){.sim-grid{grid-template-columns:1fr}.sim-row3{grid-template-columns:1fr 1fr}.sim-row3 .sim-res{grid-column:1/-1}}
+@media(max-width:480px){.sim-row2{grid-template-columns:1fr}}
 /* MULTISELECT MESES */
 .mes-picker{position:relative;display:inline-block}
 .mes-picker-btn{border:1px solid var(--border);background:var(--bg);padding:6px 28px 6px 10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);cursor:pointer;min-width:160px;text-align:left;position:relative;outline:none}
@@ -355,6 +380,8 @@ tbody td.c{text-align:center}
       <button class="nav-tab" data-tab="pagar" onclick="goTab(this)">Saídas a Pagar</button>
       <div class="nav-sep"></div>
       <button class="nav-tab" data-tab="fluxo" onclick="goTab(this)">Fluxo de Caixa Geral</button>
+      <div class="nav-sep"></div>
+      <button class="nav-tab" data-tab="sim" onclick="goTab(this)">Simulação de Vendas</button>
     </div>
   </aside>
   <main class="main-content">
@@ -606,6 +633,108 @@ tbody td.c{text-align:center}
 </div>
 
 
+<!-- ===================== SIMULAÇÃO DE VENDAS ===================== -->
+<div class="page" id="page-sim">
+  <div class="sec-title">Simulação de Vendas</div>
+  <div class="sec-sub">Monte a condição de pagamento do cliente e gere a mensagem para enviar por WhatsApp. Nada aqui é salvo no BI.</div>
+  <div class="sim-grid">
+    <div>
+      <div class="tbl-card sim-card">
+        <div class="sim-h">Cliente e imóvel</div>
+        <div class="sim-row2">
+          <label>Cliente<input class="sim-in" id="sim-cliente" placeholder="Nome do cliente" oninput="renderSim()"></label>
+          <label>Empreendimento / unidade<input class="sim-in" id="sim-unid" placeholder="Ex.: Palazzo Dell Rossa — apto 402" oninput="renderSim()"></label>
+        </div>
+        <div class="sim-row2">
+          <label>Valor de venda (R$)<input class="sim-in r" id="sim-venda" inputmode="decimal" placeholder="0,00" oninput="renderSim()" onblur="simFmtIn(this)"></label>
+          <label>Comissão (%)<input class="sim-in r" id="sim-com" inputmode="decimal" value="6" oninput="renderSim()"></label>
+        </div>
+        <div class="sim-kv"><span>Comissão</span><b id="sim-com-v">—</b></div>
+        <div class="sim-kv sim-kv-strong"><span>Saldo a distribuir</span><b id="sim-saldo">—</b></div>
+      </div>
+
+      <div class="tbl-card sim-card">
+        <div class="sim-h">Condição de pagamento <span class="sim-hint">valores em % do saldo ou em R$</span></div>
+        <div class="sim-part" data-p="sinal">
+          <div class="sim-pt">Sinal</div>
+          <div class="sim-row3">
+            <div class="sim-val"><select class="sim-in sim-mode" id="sim-sinal-m" onchange="renderSim()"><option value="pct">%</option><option value="rs">R$</option></select><input class="sim-in r" id="sim-sinal-v" inputmode="decimal" placeholder="0" oninput="renderSim()" onblur="if(simEl('sim-sinal-m').value==='rs')simFmtIn(this)"></div>
+            <label>Data<input type="date" class="sim-in" id="sim-sinal-d" oninput="renderSim()"></label>
+            <div class="sim-res" id="sim-sinal-r">—</div>
+          </div>
+        </div>
+        <div class="sim-part">
+          <div class="sim-pt">Entrada</div>
+          <div class="sim-row3">
+            <div class="sim-val"><select class="sim-in sim-mode" id="sim-ent-m" onchange="renderSim()"><option value="pct">%</option><option value="rs">R$</option></select><input class="sim-in r" id="sim-ent-v" inputmode="decimal" placeholder="0" oninput="renderSim()" onblur="if(simEl('sim-ent-m').value==='rs')simFmtIn(this)"></div>
+            <label>Data<input type="date" class="sim-in" id="sim-ent-d" oninput="renderSim()"></label>
+            <div class="sim-res" id="sim-ent-r">—</div>
+          </div>
+        </div>
+        <div class="sim-part">
+          <div class="sim-pt">Parcelas</div>
+          <div class="sim-row3">
+            <div class="sim-val"><select class="sim-in sim-mode" id="sim-par-m" onchange="renderSim()"><option value="pct">%</option><option value="rs">R$</option></select><input class="sim-in r" id="sim-par-v" inputmode="decimal" placeholder="0" oninput="renderSim()" onblur="if(simEl('sim-par-m').value==='rs')simFmtIn(this)"></div>
+            <label>Nº de parcelas<input class="sim-in r" id="sim-par-n" inputmode="numeric" placeholder="0" oninput="renderSim()"></label>
+            <label>1ª parcela<input type="date" class="sim-in" id="sim-par-d" oninput="renderSim()"></label>
+          </div>
+          <div class="sim-row3">
+            <label>Periodicidade<select class="sim-in" id="sim-par-p" onchange="simPer('par');renderSim()"><option value="1">Mensal</option><option value="2">Bimestral</option><option value="3">Trimestral</option><option value="6">Semestral</option><option value="12">Anual</option><option value="x">A cada N meses…</option></select></label>
+            <label id="sim-par-x-w" style="display:none">A cada (meses)<input class="sim-in r" id="sim-par-x" inputmode="numeric" value="1" oninput="renderSim()"></label>
+            <div class="sim-res" id="sim-par-r">—</div>
+          </div>
+        </div>
+        <div class="sim-part">
+          <div class="sim-pt">Reforços</div>
+          <div class="sim-row3">
+            <div class="sim-val"><select class="sim-in sim-mode" id="sim-ref-m" onchange="renderSim()"><option value="pct">%</option><option value="rs">R$</option></select><input class="sim-in r" id="sim-ref-v" inputmode="decimal" placeholder="0" oninput="renderSim()" onblur="if(simEl('sim-ref-m').value==='rs')simFmtIn(this)"></div>
+            <label>Nº de reforços<input class="sim-in r" id="sim-ref-n" inputmode="numeric" placeholder="0" oninput="renderSim()"></label>
+            <label>1º reforço<input type="date" class="sim-in" id="sim-ref-d" oninput="renderSim()"></label>
+          </div>
+          <div class="sim-row3">
+            <label>Periodicidade<select class="sim-in" id="sim-ref-p" onchange="simPer('ref');renderSim()"><option value="6">Semestral</option><option value="12">Anual</option><option value="3">Trimestral</option><option value="2">Bimestral</option><option value="1">Mensal</option><option value="x">A cada N meses…</option></select></label>
+            <label id="sim-ref-x-w" style="display:none">A cada (meses)<input class="sim-in r" id="sim-ref-x" inputmode="numeric" value="10" oninput="renderSim()"></label>
+            <div class="sim-res" id="sim-ref-r">—</div>
+          </div>
+        </div>
+        <div class="sim-part">
+          <div class="sim-pt">Chaves</div>
+          <div class="sim-row3">
+            <div class="sim-val"><select class="sim-in sim-mode" id="sim-cha-m" onchange="renderSim()"><option value="pct">%</option><option value="rs">R$</option></select><input class="sim-in r" id="sim-cha-v" inputmode="decimal" placeholder="0" oninput="renderSim()" onblur="if(simEl('sim-cha-m').value==='rs')simFmtIn(this)"></div>
+            <label>Data prevista<input type="date" class="sim-in" id="sim-cha-d" oninput="renderSim()"></label>
+            <div class="sim-res" id="sim-cha-r">—</div>
+          </div>
+        </div>
+        <div class="sim-check" id="sim-check">—</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn-ghost" onclick="simRestoNasChaves()">Jogar o restante nas chaves</button>
+          <button class="btn-ghost" onclick="simLimpar()">✕ Limpar simulação</button>
+        </div>
+        <label style="display:block;margin-top:12px">Observações (vão no fim da mensagem)<textarea class="sim-in" id="sim-obs" rows="2" placeholder="Ex.: Parcelas corrigidas mensalmente pelo INCC." oninput="renderSim()"></textarea></label>
+      </div>
+    </div>
+
+    <div>
+      <div class="tbl-card sim-card">
+        <div class="sim-h">Mensagem para WhatsApp</div>
+        <textarea class="sim-in sim-msg" id="sim-msg" rows="18" readonly></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <button class="btn-primary" onclick="simCopiar()">📋 Copiar mensagem</button>
+          <input class="sim-in" id="sim-fone" inputmode="tel" placeholder="WhatsApp do cliente (opcional)" style="flex:1;min-width:170px">
+          <button class="btn-export" onclick="simAbrirWhats()">Abrir no WhatsApp</button>
+        </div>
+        <label class="sim-cb" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="sim-msg-com" checked onchange="renderSim()"> mostrar a comissão na mensagem</label>
+        <label class="sim-cb" style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="sim-msg-datas" onchange="renderSim()"> listar todas as datas de parcelas e reforços</label>
+        <span class="paste-status" id="sim-copiado"></span>
+      </div>
+      <div class="tbl-card">
+        <div class="tbl-head"><div class="tbl-title">Fluxo do cliente</div><span class="tbl-badge" id="sim-fluxo-n">—</span></div>
+        <div class="tbl-wrap" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Data</th><th>Tipo</th><th class="r">Valor (R$)</th><th class="r">Acumulado (R$)</th></tr></thead><tbody id="sim-fluxo"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== FATURAMENTO ===================== -->
 <div class="page" id="page-fat">
   <div class="sec-title">Entradas</div>
@@ -764,7 +893,103 @@ const MESES_ABR=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','No
 const PAL=['#1B6B35','#1A5276','#B7950B','#7D3C98','#C0392B','#784212','#1A6161','#2E4057'];
 
 // ── UTILITÁRIOS ───────────────────────────────────────────────────────────────
-function goTab(btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));document.getElementById('page-'+btn.dataset.tab).classList.add('active');btn.classList.add('active');if(btn.dataset.tab==='dash')renderDashAbertos();else if(btn.dataset.tab==='fluxo')renderFluxo();}
+// ── SIMULAÇÃO DE VENDAS (independente do DATA — nada é salvo no data.json) ──
+const SIM_PARTES=[{id:'sinal',nome:'Sinal'},{id:'ent',nome:'Entrada'},{id:'par',nome:'Parcelas',serie:true},{id:'ref',nome:'Reforços',serie:true},{id:'cha',nome:'Chaves'}];
+function simEl(id){return document.getElementById(id);}
+function simNum(id){const e=simEl(id);return e?parseBRNum(e.value):0;}
+function simR(v){return Math.round((v||0)*100)/100;}
+function simBR(v){return(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function simFmtIn(el){const v=parseBRNum(el.value);if(v)el.value=simBR(v);}
+function simData(id){const v=simEl(id)?.value;return v?new Date(v+'T12:00:00'):null;}
+function simAddMeses(d,n){const r=new Date(d.getFullYear(),d.getMonth()+n,1,12);const ult=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(d.getDate(),ult));return r;}
+function simDataBR(d){return d?d.toLocaleDateString('pt-BR'):'data a definir';}
+function simMesAno(d){return d?MESES_ABR[d.getMonth()].toLowerCase()+'/'+d.getFullYear():'—';}
+function simPer(p){const w=simEl('sim-'+p+'-x-w');if(w)w.style.display=simEl('sim-'+p+'-p').value==='x'?'':'none';}
+function simIntervalo(p){const v=simEl('sim-'+p+'-p').value;return v==='x'?Math.max(1,parseInt(simEl('sim-'+p+'-x').value)||1):parseInt(v);}
+function simPerTxt(n){return({1:'mensais',2:'bimestrais',3:'trimestrais',6:'semestrais',12:'anuais'})[n]||('a cada '+n+' meses');}
+// Divide um total em n parcelas; centavos de arredondamento vão para a última
+function simDividir(tot,n){const base=Math.floor(tot*100/n)/100;const arr=Array(n).fill(base);arr[n-1]=simR(tot-base*(n-1));return arr;}
+let _simCalc=null;
+function simCalcular(){
+  const venda=simNum('sim-venda'),comPct=simNum('sim-com');
+  const comissao=simR(venda*comPct/100),saldo=simR(venda-comissao);
+  const partes=SIM_PARTES.map(p=>{
+    const modo=simEl('sim-'+p.id+'-m').value,v=simNum('sim-'+p.id+'-v');
+    const total=simR(modo==='pct'?saldo*v/100:v);
+    const o={...p,modo,v,total,pct:saldo?total/saldo*100:0,itens:[]};
+    if(p.serie){
+      const n=Math.max(0,parseInt(simEl('sim-'+p.id+'-n').value)||0),ini=simData('sim-'+p.id+'-d'),int=simIntervalo(p.id);
+      o.n=n;o.int=int;o.ini=ini;
+      if(total>0&&n>0){const vals=simDividir(total,n);o.valor=vals[0];o.ultimo=vals[n-1];
+        vals.forEach((val,i)=>o.itens.push({data:ini?simAddMeses(ini,i*int):null,tipo:(p.id==='par'?'Parcela ':'Reforço ')+(i+1)+'/'+n,valor:val}));}
+    }else{o.data=simData('sim-'+p.id+'-d');if(total>0)o.itens.push({data:o.data,tipo:p.nome,valor:total});}
+    return o;});
+  const distrib=simR(partes.reduce((s,p)=>s+p.total,0));
+  return{venda,comPct,comissao,saldo,partes,distrib,dif:simR(saldo-distrib)};
+}
+function renderSim(){
+  if(!simEl('sim-venda'))return;
+  const c=_simCalc=simCalcular();
+  set('sim-com-v',c.venda?fmt(c.comissao)+' ('+simBR(c.comPct).replace(/,00$/,'')+'%)':'—');
+  set('sim-saldo',c.venda?fmt(c.saldo):'—');
+  c.partes.forEach(p=>{let t='—';
+    if(p.total>0){const pc=simBR(p.pct)+'%';
+      if(p.serie)t=p.n>0?(p.n+'× de '+fmt(p.valor)+(p.ultimo!==p.valor?' (última '+fmt(p.ultimo)+')':'')+' · '+pc+(p.ini?' · '+simMesAno(p.ini)+(p.n>1?' a '+simMesAno(p.itens[p.n-1].data):''):'')):('Total '+fmt(p.total)+' — informe o nº');
+      else t=fmt(p.total)+' · '+pc+(p.data?' · '+simDataBR(p.data):'');}
+    set('sim-'+p.id+'-r',t);});
+  const ck=simEl('sim-check');
+  if(!c.venda){ck.className='sim-check';ck.textContent='Informe o valor de venda.';}
+  else if(Math.abs(c.dif)<0.01){ck.className='sim-check ok';ck.textContent='✓ Distribuído '+fmt(c.distrib)+' — 100% do saldo.';}
+  else if(c.dif>0){ck.className='sim-check warn';ck.textContent='Falta distribuir '+fmt(c.dif)+' ('+simBR(c.dif/c.saldo*100)+'% do saldo).';}
+  else{ck.className='sim-check err';ck.textContent='Passou do saldo em '+fmt(-c.dif)+' ('+simBR(-c.dif/c.saldo*100)+'%).';}
+  // Fluxo cronológico
+  const itens=c.partes.flatMap(p=>p.itens).sort((a,b)=>(a.data?a.data.getTime():9e15)-(b.data?b.data.getTime():9e15));
+  let acc=0;const tb=simEl('sim-fluxo');
+  tb.innerHTML=itens.length?itens.map(i=>{acc+=i.valor;return'<tr><td>'+(i.data?i.data.toLocaleDateString('pt-BR'):'<span style="color:var(--text3)">a definir</span>')+'</td><td>'+i.tipo+'</td><td class="r">'+simBR(i.valor)+'</td><td class="r" style="color:var(--text3)">'+simBR(acc)+'</td></tr>';}).join('')
+    +'<tr style="font-weight:700;background:#f5f5f5"><td colspan="2">Total</td><td class="r">'+simBR(acc)+'</td><td></td></tr>'
+    :'<tr><td colspan="4"><div class="empty-state"><p>Preencha a condição de pagamento</p></div></td></tr>';
+  set('sim-fluxo-n',itens.length+' pagamento'+(itens.length!==1?'s':''));
+  simEl('sim-msg').value=simMensagem(c);
+}
+function simMensagem(c){
+  if(!c.venda)return'';
+  const cli=simEl('sim-cliente').value.trim(),un=simEl('sim-unid').value.trim(),obs=simEl('sim-obs').value.trim();
+  const comNaMsg=simEl('sim-msg-com').checked,datas=simEl('sim-msg-datas').checked;
+  const L=[];
+  L.push((cli?'Olá, '+cli.split(' ')[0]+'! ':'Olá! ')+'Segue a simulação da condição de pagamento'+(un?' do *'+un+'*':'')+':');
+  L.push('');
+  L.push('🏠 *Valor do imóvel:* R$ '+simBR(c.venda));
+  if(comNaMsg&&c.comissao){L.push('🤝 *Comissão de corretagem ('+simBR(c.comPct).replace(/,00$/,'')+'%):* R$ '+simBR(c.comissao));L.push('💰 *Saldo:* R$ '+simBR(c.saldo));}
+  L.push('');L.push('*Forma de pagamento*');
+  c.partes.forEach(p=>{if(!(p.total>0))return;
+    if(p.id==='sinal')L.push('• *Sinal:* R$ '+simBR(p.total)+(p.data?' em '+simDataBR(p.data):''));
+    if(p.id==='ent')L.push('• *Entrada:* R$ '+simBR(p.total)+(p.data?' em '+simDataBR(p.data):''));
+    if(p.id==='cha')L.push('• *Chaves:* R$ '+simBR(p.total)+(p.data?' (previsão '+simMesAno(p.data)+')':''));
+    if(p.serie&&p.n>0){const nome=p.id==='par'?'Parcelas':'Reforços';
+      const ult=p.ultimo!==p.valor?' (a última de R$ '+simBR(p.ultimo)+')':'';
+      const per=p.n>1?' '+simPerTxt(p.int):'';
+      L.push('• *'+nome+':* '+p.n+'x'+per+' de R$ '+simBR(p.valor)+ult+(p.ini?(p.n>1?', de '+simMesAno(p.ini)+' a '+simMesAno(p.itens[p.n-1].data):', em '+simDataBR(p.ini)):''));
+      if(datas&&p.ini)p.itens.forEach(i=>L.push('   ◦ '+simDataBR(i.data)+' — R$ '+simBR(i.valor)));}
+  });
+  L.push('');L.push('*Total:* R$ '+simBR(c.distrib+(comNaMsg?c.comissao:0)));
+  if(Math.abs(c.dif)>=0.01)L.push('_(atenção: '+(c.dif>0?'falta distribuir':'excede o saldo em')+' R$ '+simBR(Math.abs(c.dif))+')_');
+  if(obs){L.push('');L.push(obs);}
+  L.push('');L.push('Fico à disposição para ajustar a condição. 😉');
+  return L.join('\n');
+}
+function simRestoNasChaves(){const c=_simCalc||simCalcular();const cha=c.partes.find(p=>p.id==='cha');const novo=simR(cha.total+c.dif);if(novo<0){alert('O restante é negativo — reduza alguma das outras partes.');return;}
+  simEl('sim-cha-m').value='rs';simEl('sim-cha-v').value=simBR(novo);renderSim();}
+function simLimpar(){document.querySelectorAll('#page-sim input:not([type=checkbox]),#page-sim textarea').forEach(e=>{e.value='';});simEl('sim-com').value='6';simEl('sim-par-x').value='1';simEl('sim-ref-x').value='10';
+  ['sinal','ent','par','ref','cha'].forEach(p=>simEl('sim-'+p+'-m').value='pct');simEl('sim-par-p').value='1';simEl('sim-ref-p').value='6';simPer('par');simPer('ref');renderSim();}
+function simCopiar(){const t=simEl('sim-msg').value;if(!t){alert('Preencha a simulação primeiro.');return;}
+  const ok=()=>{set('sim-copiado','✓ Mensagem copiada');setTimeout(()=>set('sim-copiado',''),2500);};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,()=>{simEl('sim-msg').select();document.execCommand('copy');ok();});
+  else{simEl('sim-msg').select();document.execCommand('copy');ok();}}
+function simAbrirWhats(){const t=simEl('sim-msg').value;if(!t){alert('Preencha a simulação primeiro.');return;}
+  let f=(simEl('sim-fone').value||'').replace(/\D/g,'');if(f&&f.length<=11)f='55'+f;
+  window.open('https://wa.me/'+(f||'')+'?text='+encodeURIComponent(t),'_blank');}
+
+function goTab(btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));document.getElementById('page-'+btn.dataset.tab).classList.add('active');btn.classList.add('active');if(btn.dataset.tab==='dash')renderDashAbertos();else if(btn.dataset.tab==='fluxo')renderFluxo();if(btn.dataset.tab==='sim')renderSim();}
 (function syncFluxoScroll(){
   const a=document.getElementById('fc-resumo-scroll'),b=document.getElementById('fc-fluxo-scroll');
   if(!a||!b)return;
